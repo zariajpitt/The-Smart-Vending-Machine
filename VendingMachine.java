@@ -6,12 +6,8 @@ public class VendingMachine{
 	static ManagePay payment = new ManagePay();
 	static EnumMap<Coin, Integer> bankMap = new EnumMap<>(Coin.class); // used to hold bank inventory
 	public static void main(String[] args){
-		itemList.add(new Item("Coca Cola", 150, 10)); // items for sale inside the vending machine
-		itemList.add(new Item("Pepsi", 150, 8));
-		itemList.add(new Item("Water Bottle", 100, 15));
-		itemList.add(new Item("Chips", 125, 12));
-		itemList.add(new Item("Chocolate Bar", 200, 5));
-
+		// CHANGED CODE 
+		initItemList(); // Initialize the items for sale
 		initBank(); // Initialize the amount of Coins that are in the bank
 		Scanner sc = new Scanner(System.in);
 		while (true) {
@@ -34,15 +30,37 @@ public class VendingMachine{
 					if (it.getQuantity() == 0) { System.out.println("Item Out of Stock"); sc.nextLine(); continue; }
 					int price = it.getPrice();
 					int inserted = payment.getTotalInserted();
-					// check if user has sufficient funds
-					if (inserted < price) { System.out.println("Insufficient funds"); sc.nextLine(); continue; }
-					int change = inserted - price;
-					String breakdown = coinChange(change);
-					if (breakdown.startsWith("Exact change not available")) { System.out.println(breakdown); sc.nextLine(); continue; }
-					it.purchaseItem();
-					payment.resetTotal(); // reset after successful purchase
-					System.out.println("Change: " + fmt(change));
-					System.out.println(breakdown);
+					
+					if(inserted > 0){// if inserted is greater than 0 the user is not using a credit card
+						// check if user has sufficient funds
+						if (inserted < price) { System.out.println("Insufficient funds"); sc.nextLine(); continue; }
+						int change = inserted - price;
+						String breakdown = coinChange(change);
+						if (breakdown.startsWith("Exact change not available")) { System.out.println(breakdown); sc.nextLine(); continue; }
+						it.purchaseItem();
+						payment.resetTotal(); // reset after successful purchase
+						System.out.println("Change: " + fmt(change));
+						System.out.println(breakdown);
+					}
+					else{
+						System.out.println("Would you like to pay with Credit Card? (Type yes or no)");
+
+						if(sc.nextLine().equals("yes")){
+							System.out.print("Please enter your Credit Card number: ");
+							String creditCard = sc.nextLine();
+							PaymentInterface payInterface = new ChaseBank();
+							
+							if (payInterface.validatePayment(creditCard, price)) {
+								// Complete the purchase
+								System.out.println("Credit Card Purchase Completed");
+								it.purchaseItem();
+
+							}
+							else{System.out.println("Something went wrong Credit Card Purchase incomplete");}
+						}
+						else{continue;}
+						// END OF CHANGED CODE
+					}
 					System.out.println("Press enter to return to the main menu.");
 					sc.nextLine();
 				} catch (Exception e) {
@@ -107,6 +125,14 @@ public class VendingMachine{
 		bankMap.put(Coin.DIME, bankMap.get(Coin.DIME) + 50);      // $5.00 in dimes
 		bankMap.put(Coin.NICKEL, bankMap.get(Coin.NICKEL) + 50);  // $2.50 in nickels
 		bankMap.put(Coin.PENNY, bankMap.get(Coin.PENNY) + 100);   // $1.00 in pennies
+	}
+
+	private static void initItemList(){
+		itemList.add(new Item("Coca Cola", 150, 10)); // items for sale inside the vending machine
+		itemList.add(new Item("Pepsi", 150, 8));
+		itemList.add(new Item("Water Bottle", 100, 15));
+		itemList.add(new Item("Chips", 125, 12));
+		itemList.add(new Item("Chocolate Bar", 200, 5));
 	}
 
     public static String coinChange(int cents){
